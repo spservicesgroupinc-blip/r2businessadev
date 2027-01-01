@@ -10,6 +10,7 @@ const listen=(sel,fn)=>$$(sel).forEach(b=>b.addEventListener('click',fn))
 const two=i=>String(i).padStart(2,'0')
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
 const modal=$('#modal')
+$('#copyright-year').textContent=new Date().getFullYear()
 let scene, paused=reduced.matches
 for(const e of $$('i[data-icon]'))e.innerHTML=icon(e.dataset.icon,e.dataset.size)
 const chooseService=setupInquiry()

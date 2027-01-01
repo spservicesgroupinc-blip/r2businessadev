@@ -23,17 +23,17 @@ svg{display:block;flex-shrink:0}
 .skip{position:fixed;z-index:10;background:white;top:-90px;left:20px;padding:12px}
 .skip:focus{top:10px}
 .header,main,footer{max-width:2050px;margin-inline:auto}
-.header,.header-end,.brand,.primary,nav,nav>a,nav button,.actions,.tour,.tour>span,.scene-tools,.scene-tools button,footer,footer>a,.kicker,.modal-head,.modal-head button,.pager,.pager button,.reader-top,.text-link{display:flex;align-items:center}
+.header,.header-end,.brand,.primary,nav,nav>a,nav button,.actions,.tour,.tour>span,.scene-tools,.scene-tools button,.footer-links,.footer-links a,.kicker,.modal-head,.modal-head button,.pager,.pager button,.reader-top,.text-link{display:flex;align-items:center}
 .header{justify-content:space-between;height:clamp(75px,6.15vw,98px);padding:0 var(--rail);position:relative;z-index:5}
 .brand{white-space:nowrap;gap:10px;letter-spacing:-.037em;font-size:clamp(21px,1.63vw,28px);font-weight:680}
 .brand b,.brand em{color:var(--accent);font-weight:900;font-style:normal}
 .brand b{font-size:1.43em;letter-spacing:-.075em}
-.header .masthead{font-size:clamp(13px,1.13vw,19px);font-weight:900;text-transform:uppercase;letter-spacing:-.012em;line-height:1;display:inline-grid;gap:4px}
+.brand.masthead{font-size:clamp(13px,1.13vw,19px);font-weight:900;text-transform:uppercase;letter-spacing:-.012em;line-height:1;display:inline-grid;gap:4px}
 .masthead small{border-top:2.5px solid var(--accent);padding-top:4px;font-size:.57em;font-style:italic;letter-spacing:.121em;color:#343536;font-weight:720;text-align:center}
 nav{position:absolute;left:50%;transform:translateX(-50%);gap:clamp(23px,2.7vw,52px);font-size:clamp(14px,1.04vw,17px);letter-spacing:-.025em;font-weight:510}
 nav>a,nav button{height:44px;white-space:nowrap;gap:5px;transition:color .2s}
 nav>a[aria-current]::before{content:"";width:6px;height:6px;border-radius:100%;background:var(--accent);margin-right:3px}
-nav>a:hover,nav button:hover,footer>:hover,.text-link:hover{color:var(--accent)}
+nav>a:hover,nav button:hover,.footer-links a:hover,.text-link:hover{color:var(--accent)}
 #jump i{transition:transform .2s}
 #jump[aria-expanded=true] i{transform:rotate(180deg)}
 .nav-flow{position:relative}
@@ -106,9 +106,12 @@ h1 span,.flow-intro h2 span,.work h2 span{color:var(--accent)}
 .kicker span{width:32px;height:1px;background:currentColor}
 .flow-intro h2,.work h2,.pitch h2{font-size:clamp(44px,4.9vw,98px);letter-spacing:-.042em;margin:20px 0}
 .flow-intro>p{font-size:clamp(16px,1.22vw,22px);color:#5d5e5c;max-width:32em;margin:auto;letter-spacing:-.015em}
-footer{border-top:1px solid var(--hair);justify-content:space-between;padding:32px 0 50px}
-footer .brand{font-size:19px;margin-right:auto}
-footer>*+*{font-size:14px;margin-left:42px;gap:7px}
+footer{border-top:1px solid var(--hair);padding:32px 0 42px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:16px}
+footer .masthead{justify-self:start}
+.footer-links{font-size:14px;gap:clamp(22px,3vw,42px)}
+.footer-links a{min-height:44px;gap:7px}
+.copyright{grid-column:1/-1;color:var(--muted);font-size:13px;line-height:1.6}
+.copyright span{white-space:nowrap}
 @media(min-width:901px) and (max-width:1110px){
   .intro{padding-left:4.5%}.intro p{max-width:21.5em}.actions{gap:22px}.primary{gap:13px}
   .services,.flow,.work,footer{width:89%}.hero{min-height:54vw}h1{font-size:6.72vw}
@@ -150,7 +153,10 @@ footer>*+*{font-size:14px;margin-left:42px;gap:7px}
   .rate{font-size:13px}.service-top{margin-bottom:20px}.service-top svg:first-child{width:22px}.service-top svg+svg{width:16px}
   .flow-intro{margin-bottom:30px}.flow-intro h2,.work h2,.pitch h2{font-size:clamp(35px,8.8vw,51px);margin:15px 0}
   .flow-intro p{font-size:15px}
-  footer a:nth-child(2),footer a:nth-child(3){display:none}footer{padding:24px 0;flex-wrap:wrap;gap:20px}footer .brand{font-size:clamp(14px,4vw,18px)}footer>*+*{font-size:13px;margin:0}footer button{display:none}
+  footer{padding:28px 0;grid-template-columns:1fr;justify-items:center;text-align:center;gap:12px}
+  footer .masthead{justify-self:center;font-size:clamp(14px,4vw,17px)}
+  .footer-links{font-size:13px;gap:clamp(16px,6vw,32px)}
+  .copyright{font-size:12px}
 }
 @media(max-width:375px){
   .header .masthead{font-size:clamp(9.5px,3vw,11.25px)}
