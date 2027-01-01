@@ -77,7 +77,7 @@
   <section id="work" class="work" aria-labelledby="work-title" aria-roledescription="carousel">
     <div class="kicker">R² <span></span> Selected work</div>
     <h2 id="work-title">Sites we’ve built<span>.</span></h2>
-    <div class="clients" id="projects">
+    <div class="clients" id="projects" aria-label="Client websites" role="group" aria-describedby="work-hint">
       <a href="https://draftandcontrolfoam.vercel.app/" target="_blank" rel="noopener">
         <span><img src="ASSET(draft-control-foam.webp)" loading="lazy" alt=""></span>
         Draft &amp; Control Foam Insulation <i data-icon="arrow" data-size="16"></i>
@@ -100,9 +100,8 @@
       </a>
     </div>
     <div class="work-controls" hidden>
-      <button type="button" data-prev aria-controls="projects" aria-label="Previous website"><i data-icon="left"></i></button>
+      <span id="work-hint"><span>Swipe</span> <span>Drag</span> to explore</span>
       <span class="work-count"><span data-current>01</span><span class="work-line"></span><span data-count></span></span>
-      <button type="button" data-next aria-controls="projects" aria-label="Next website"><i data-icon="right"></i></button>
       <button type="button" data-auto aria-controls="projects" aria-label="Pause slideshow"></button>
       <span class="work-status" role="status" aria-atomic="true"></span>
     </div>

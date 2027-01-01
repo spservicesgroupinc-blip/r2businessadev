@@ -3,35 +3,18 @@ import {icon} from './content.js'
 export function setupWork(section,reduced){
   const get=selector=>section.querySelector(selector)
   const track=get('.clients'),slides=[...track.querySelectorAll('a')]
-  const total=slides.length
+  const total=slides.length, middle=Math.floor(total/2)
   const toggle=get('[data-auto]'),count=get('.work-count'),status=get('.work-status')
   const two=n=>String(n).padStart(2,'0')
   const wrap=n=>((n%total)+total)%total
-  let index=0,position=0,destination=0,frame=0,timer=0,drag=null,ignoreClickUntil=0
-  let visible=false,hover=false,paused=true
+  let index=0,width=0,home=0,timer=0,settling=0,blockedUntil=0
+  let visible=false,hover=false,paused=true,drag=null,touch=null,flick=0,wheelDistance=0,automatic=false
+  const passive={passive:true}
 
-  // Wrap each project on the far side of the viewport, keeping a single real link per site.
-  function paint(value){
-    position=value
-    slides.forEach((slide,i)=>{
-      const offset=wrap(i-value+total/2)-total/2
-      const size=1-Math.min(1,Math.abs(offset))*.07
-      slide.style.transform='translate3d('+offset*100+'%,0,0) scale('+size+')'
-    })
-  }
-  function update(){
-    slides.forEach((slide,i)=>{
-      slide.tabIndex=i===index?0:-1
-      if(i===index)slide.setAttribute('aria-current','true')
-      else slide.removeAttribute('aria-current')
-    })
-    get('[data-current]').textContent=two(index+1)
-    count.style.setProperty('--progress',(index+1)/total)
-  }
   function schedule(){
     clearTimeout(timer)
-    if(visible&&!paused&&!hover&&!drag&&!document.hidden&&!document.body.classList.contains('reading')){
-      timer=setTimeout(()=>move(1,false),4200)
+    if(visible&&!paused&&!hover&&!touch&&!drag&&!settling&&!document.hidden&&!document.body.classList.contains('reading')){
+      timer=setTimeout(()=>move(1,true),4200)
     }
   }
   function pause(value){
@@ -41,84 +24,137 @@ export function setupWork(section,reduced){
     toggle.setAttribute('aria-label',toggle.title)
     schedule()
   }
-  function move(delta,manual=true){
-    cancelAnimationFrame(frame)
-    const start=position
-    destination+=delta
-    const finish=destination
-    index=wrap(finish)
-    update()
-    if(manual)status.textContent=slides[index].textContent.trim()+', '+(index+1)+' of '+total
-    const began=performance.now()
-    function step(now){
-      const t=reduced.matches?1:Math.min(1,Math.max(0,(now-began)/480))
-      paint(start+(finish-start)*(1-(1-t)**3))
-      if(t<1)frame=requestAnimationFrame(step)
-      else paint(finish)
+
+  // Reorder only after scrolling stops. The centered link and its neighbors stay
+  // in the same visible positions, with room for another swipe in either direction.
+  function center(){
+    slides.forEach((slide,i)=>{
+      slide.style.order=wrap(i-index+middle)
+      slide.tabIndex=i===index?0:-1
+      if(i===index)slide.setAttribute('aria-current','true')
+      else slide.removeAttribute('aria-current')
+    })
+    get('[data-current]').textContent=two(index+1)
+    count.style.setProperty('--progress',(index+1)/total)
+    track.scrollLeft=home
+  }
+  function measure(){
+    width=slides[0].getBoundingClientRect().width
+    home=(middle+.5)*width-track.clientWidth/2
+    if(width>0)center()
+  }
+  function afterScroll(){
+    clearTimeout(timer)
+    clearTimeout(settling)
+    settling=setTimeout(settle,130)
+  }
+  function settle(){
+    settling=0
+    if(drag||touch||!width)return
+    const delta=Math.round((track.scrollLeft-home)/width)
+    const intent=flick||(Math.abs(wheelDistance)>=36?Math.sign(wheelDistance):0)
+    flick=wheelDistance=0
+    track.classList.remove('drag')
+    // A short, deliberate flick can land back on the same native snap point.
+    if(!delta&&intent){move(intent);return}
+    if(delta){
+      const hadFocus=track.contains(document.activeElement)
+      index=wrap(index+delta)
+      center()
+      if(hadFocus)slides[index].focus({preventScroll:true})
+      if(!automatic)status.textContent=slides[index].textContent.trim()+', '+(index+1)+' of '+total
     }
-    step(began)
+    automatic=false
     schedule()
   }
+  function move(delta,auto=false){
+    if(!width)return
+    automatic=auto
+    flick=wheelDistance=0
+    track.scrollTo({left:home+delta*width,behavior:reduced.matches?'instant':'smooth'})
+    afterScroll()
+  }
+
   track.classList.add('sliding')
   slides.forEach(slide=>{slide.draggable=false})
   get('[data-count]').textContent=two(total)
   get('.work-controls').hidden=false
-  paint(0)
-  update()
-  get('[data-prev]').onclick=()=>move(-1)
-  get('[data-next]').onclick=()=>move(1)
+  measure()
+  new ResizeObserver(measure).observe(track)
+  track.addEventListener('scroll',afterScroll,passive)
+  // The browser handles horizontal touch and trackpad scrolling, momentum and
+  // vertical page panning. No touch event is canceled or captured.
+  track.addEventListener('touchstart',e=>{
+    const p=e.touches[0]
+    touch={x:p.clientX,y:p.clientY,multi:e.touches.length>1}
+    automatic=false
+    flick=wheelDistance=blockedUntil=0
+    clearTimeout(timer)
+  },passive)
+  track.addEventListener('touchend',e=>{
+    if(!touch||e.touches.length)return
+    const p=e.changedTouches[0],dx=touch.x-p.clientX,dy=touch.y-p.clientY
+    if(!touch.multi&&Math.abs(dx)>Math.max(22,Math.abs(dy)*1.25)){
+      flick=Math.sign(dx)
+      blockedUntil=performance.now()+400
+    }
+    touch=null
+    afterScroll()
+  },passive)
+  track.addEventListener('touchcancel',()=>{touch=null;flick=0;afterScroll()},passive)
+  track.addEventListener('wheel',e=>{
+    if(e.ctrlKey||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return
+    automatic=false
+    wheelDistance+=e.deltaX
+    afterScroll()
+  },passive)
+
+  // Only a mouse needs drag-to-scroll. Keep clicks on a stationary card intact.
+  track.addEventListener('dragstart',e=>e.preventDefault())
+  track.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='mouse'||e.button!==0)return
+    drag={id:e.pointerId,x:e.clientX,left:track.scrollLeft,moved:false}
+    automatic=false
+    blockedUntil=flick=wheelDistance=0
+    clearTimeout(timer)
+  })
+  window.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return
+    const dx=drag.x-e.clientX
+    if(!drag.moved){
+      if(Math.abs(dx)<5)return
+      drag.moved=true
+      track.classList.add('drag')
+      track.setPointerCapture(e.pointerId)
+    }
+    track.scrollLeft=drag.left+dx
+  })
+  function release(e){
+    if(!drag||(e.pointerId!==undefined&&drag.id!==e.pointerId))return
+    const last=drag
+    drag=null
+    if(!last.moved){schedule();return}
+    blockedUntil=performance.now()+400
+    const dx=last.x-e.clientX
+    const step=e.type==='pointerup'&&Math.abs(dx)>=20?Math.sign(dx):0
+    move(step)
+  }
+  for(const event of ['pointerup','pointercancel','blur'])window.addEventListener(event,release)
+  track.addEventListener('lostpointercapture',e=>{if(e.target===track)release(e)})
+  track.addEventListener('click',e=>{
+    if(e.detail&&performance.now()<blockedUntil)e.preventDefault()
+  },true)
   toggle.onclick=()=>pause(!paused)
   section.addEventListener('keydown',e=>{
     if(e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return
     e.preventDefault()
     pause(true)
     move(e.key==='ArrowLeft'?-1:1)
-    if(track.contains(e.target))slides[index].focus({preventScroll:true})
   })
   track.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))pause(true)})
   track.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;schedule()}})
   track.addEventListener('pointerleave',()=>{hover=false;schedule()})
-  track.addEventListener('dragstart',e=>e.preventDefault())
-  track.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0)return
-    ignoreClickUntil=0
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,width:slides[0].offsetWidth,offset:0,active:false}
-    schedule()
-  })
-  track.addEventListener('pointermove',e=>{
-    if(!drag||drag.id!==e.pointerId)return
-    const dx=drag.x-e.clientX
-    if(!drag.active){
-      if(Math.abs(dx)<7||Math.abs(dx)<Math.abs(drag.y-e.clientY))return
-      drag.active=true
-      drag.start=position
-      cancelAnimationFrame(frame)
-      track.setPointerCapture(e.pointerId)
-      track.classList.add('drag')
-    }
-    drag.offset=Math.max(-1,Math.min(1,dx/drag.width))
-    paint(drag.start+drag.offset)
-  })
-  function release(e){
-    if(!drag||(e.pointerId!==undefined&&drag.id!==e.pointerId))return
-    const last=drag
-    drag=null
-    if(!last.active){schedule();return}
-    track.classList.remove('drag')
-    ignoreClickUntil=performance.now()+400
-    const commit=e.type==='pointerup'&&Math.abs(last.offset*last.width)>=Math.min(48,last.width*.16)
-    const target=Math.round(last.start)+(commit?Math.sign(last.offset):0)
-    move(target-destination)
-  }
-  for(const event of ['pointerup','pointercancel','blur'])window.addEventListener(event,release)
-  track.addEventListener('lostpointercapture',e=>{if(e.target===track)release(e)})
-  track.addEventListener('click',e=>{
-    if(e.detail&&performance.now()<ignoreClickUntil)e.preventDefault()
-  },true)
-  new IntersectionObserver(([entry])=>{
-    visible=entry.isIntersecting
-    schedule()
-  }).observe(track)
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule()}).observe(track)
   new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']})
   document.addEventListener('visibilitychange',schedule)
   return pause
